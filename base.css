@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+:root{--ink:#182339;--muted:#66748a;--edge:#e2e7ef;--accent:#215de5;color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+body,h1,h2,h3,p{margin:0}
+button,input,select,textarea{color:inherit;font:inherit}button,a{cursor:pointer;color:inherit}button{border:0;background:none;padding:0}button:disabled{opacity:.5;cursor:default}a{text-decoration:none}
+:focus-visible{outline:3px solid #84aaff;outline-offset:2px}
+.icon{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px;flex-shrink:0;vertical-align:middle}
+.wordmark span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mark{flex-shrink:0}
+.flex,.cardHead,.btn,.textBtn,.thumbRow{display:flex;align-items:center;gap:10px}
+.cardHead,.between{justify-content:space-between}
+.flex{flex-wrap:wrap}
+.btn{justify-content:center;background:white;border:1px solid #dce2ec;border-radius:9px;padding:10px 15px;min-height:42px;font-weight:550;line-height:1.3;font-size:.93rem}
+.btn:hover{border-color:#98afd8;background:#f8faff}.btn.blue{background:#215de5;color:white;border:1px solid #2056d1}.btn.blue:hover{background:#154dcc}
+.textBtn{font-size:.9rem;color:var(--accent);font-weight:570}.textBtn:hover{text-decoration:underline}
+h2{font-size:1.14rem;letter-spacing:-.025em;font-weight:650;line-height:1.35}
+h3{font-size:1rem;font-weight:620;line-height:1.4}
+.sub{color:#61738d;font-size:.9rem}.empty{text-align:center;padding:46px 22px;color:#66748a}
+.thumbRow{gap:12px}.mini{flex:none;position:relative;width:46px;height:51px;display:inline-block;overflow:hidden;border-radius:10px;background:var(--tint)}.mini:before{content:"";position:absolute;inset:1px -2px auto;aspect-ratio:1;background:var(--pic) center/cover;clip-path:url(#mask);filter:var(--tone);transform:translateY(2%) scale(1.06)}.mini.custom:before{inset:0;aspect-ratio:auto;transform:none;clip-path:none;filter:none}
+.pad{padding:24px}.stack{display:flex;flex-direction:column;gap:20px;min-width:0}.line{border-top:1px solid var(--edge);padding-top:18px}
+label.field{display:flex;flex-direction:column;gap:7px;font-size:.9rem;font-weight:540;min-width:0}
+select.input{display:block;border:1px solid #d6dfea;border-radius:9px;color:#233550;background:white;padding:10px 12px;font-size:.95rem;line-height:1.45;font-weight:400;min-height:43px;min-width:0;width:100%}
+input[type=checkbox]{width:17px;height:17px}
+.round{width:34px;height:34px;border-radius:8px;display:grid;place-items:center}.round:hover{background:#eef3fa}
+#modal{color:var(--ink);width:min(520px,94vw);padding:0;border:0;border-radius:19px;box-shadow:0 20px 65px #12264822;max-height:90dvh;overflow-wrap:anywhere}
+#modal::backdrop{background:#0a1b3c66;backdrop-filter:blur(2px)}#modal .cardHead{border-bottom:1px solid var(--edge);padding:17px 23px}
+#modal:has(.zoomed){width:min(94vw,86vh)}.zoomed{display:block;aspect-ratio:1;width:100%;position:relative}.zoomed .shot{inset:0;position:absolute;background:var(--picture) center/cover}.zoomed .shot:after{display:var(--display);content:"";position:absolute;inset:0;clip-path:url(#mask);background:inherit;filter:var(--tone)}
+@media(max-width:560px){.pad{padding:17px}.stack{gap:16px}}
+.wordmark{align-items:center}
+@media(max-width:740px) and (min-width:385px){
+ .store .shopHead{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;padding-inline:4%}
+ .store .shopHead .shopMenu{display:none}
+ .store .shopHead nav{display:flex;gap:14px}
+ .store .shopHead .wordmark{max-width:26vw;font-size:28px}
+ .store .shopHead .mark{width:21px;height:24px}
+ .store .shopHead nav a{font-size:.88rem}
+}
