@@ -1,9 +1,9 @@
 'use strict'
 const sharedKey='flow45-pages-v1/'
 const orderPrefix=sharedKey+'order/'
-const sameSite=previewOrigin===location.origin&&/^https?:$/.test(location.protocol)
-let db=readCatalog(),arg,paired=false,waiting=null,queuedId=null
-const openerWindow=location.hash==='#linked'?window.opener:null
+const sameSite=!cloudOn&&previewOrigin===location.origin&&/^https?:$/.test(location.protocol)
+let db=cloudOn?structuredClone(catalog):readCatalog(),arg,paired=false,waiting=null,queuedId=null
+const openerWindow=!cloudOn&&location.hash==='#linked'?window.opener:null
 let pairingTimer
 function readCatalog(){
  const fallback=bySize(structuredClone(catalog))
@@ -85,6 +85,7 @@ function simulatePayment(){
 function testOrder(){
  if(waiting||!bag.length)return
  const request={type:'test-order',payment:'demo-approved',id:Date.now()+'-'+crypto.randomUUID(),currency:db.currency,items:bag.map(({pid,sid,price,qty})=>({pid,sid,price,qty}))}
+ if(cloudOn){checkoutCloud(request);return}
  if(!paired||openerWindow?.closed){
   if(sameSite){
    try{localStorage.setItem(orderPrefix+request.id,JSON.stringify(request))}
@@ -134,7 +135,11 @@ window.addEventListener('message',event=>{
  }
 })
 window.addEventListener('hashchange',navigateStore)
-navigateStore()
+if(cloudOn){
+ refreshStore(true)
+ window.addEventListener('focus',()=>refreshStore())
+ setInterval(()=>refreshStore(),20000)
+}else navigateStore()
 if(openerWindow&&previewOrigin&&previewOrigin!=='null'){
  openerWindow.postMessage({type:'ready'},previewOrigin)
  pairingTimer=setTimeout(()=>{if(!paired)modal('Standalone preview','<p>No linked tab was found. This page is using the saved catalog.</p>')},6500)

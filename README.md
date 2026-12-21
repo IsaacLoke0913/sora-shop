@@ -2,12 +2,8 @@
 
 [Open the bottle shop](https://isaacloke0913.github.io/sora-shop/)
 
-A static project demo with recommended bottles, an all-products page, product choices, a shopping bag and test checkout. No payments or shipments are made.
+GitHub Pages serves this project demo from the root of main. The hosted store reads the active catalog from Supabase. All payments and shipments are simulated.
 
-## Edit the demo
+A successful test checkout creates a shared order and deducts stock by size. The database checks current price and quantity and ignores duplicate requests with the same ID. The storefront refreshes when focused and periodically while visible.
 
-- Edit the home page and product views in `shop.js`. Styles are in `store.css` and `base.css`.
-- The default product list is in `catalog.js`. Replace it with the exported catalog from the Flow45° project dashboard to publish product changes.
-- GitHub Pages serves the root of `main`. There is no build step. Use a fresh browser profile to check the public catalog if you have saved local edits.
-
-This demo uses the same browser storage as its companion site under the same GitHub Pages hostname. Test orders remain on the device where they were placed. Use fictional data only.
+Use only fictional data. The hosted catalog is managed through the seller dashboard. Local static previews use catalog.js.

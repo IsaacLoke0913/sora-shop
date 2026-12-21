@@ -168,5 +168,5 @@ function cart(){
   return `<div class="flex between"><div class="thumbRow">${mini(p)}<div><h3>${esc(it.name)}</h3><p class="sub">${esc(it.size)}</p></div></div>
   <div class="flex"><button aria-label="Decrease quantity or remove" class="btn" onclick="updateBag(${i},-1)">−</button>${it.qty}<button aria-label="Increase quantity" class="btn" onclick="updateBag(${i},1)" ${it.qty>=p.stock[it.sid]?'disabled':''}>+</button><b>${money(it.qty*it.price)}</b></div></div>`
  }).join('')+(bag.length?`<div class="flex between line"><b>Subtotal (${db.currency})</b><b>${money(sum(bag,it=>it.qty*it.price))}</b></div>
- <p class="sub">${paired||sameSite?'This test order syncs with the demo inventory in this browser.':'This sample order stays in this tab.'} No payment is taken.</p>${btn('Checkout','checkout()','','blue')}`:'<p>Your bag is empty.</p>')+btn('Continue shopping',"$('modal').close()"))
+ <p class="sub">${cloudOn?'This demo order will update the shared stock.':paired||sameSite?'This test order syncs with the demo inventory in this browser.':'This sample order stays in this tab.'} No payment is taken.</p>${btn('Checkout','checkout()','','blue')}`:'<p>Your bag is empty.</p>')+btn('Continue shopping',"$('modal').close()"))
 }
