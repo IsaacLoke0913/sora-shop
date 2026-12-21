@@ -1,8 +1,8 @@
 'use strict'
 const $ = id => document.getElementById(id)
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const picture = 'sora.png'
-const photos={lake:'lake.jpg',classic:'classic.jpg',trail:'trail.jpg',mini:'mini.jpg',sip:'sip.jpg',sport:'sport.jpg'}
+const picture = 'placeholder.svg'
+const photos={}
 const photoOf=p=>p?.image||photos[p?.art]||''
 
 const sum = (a,get=x=>x) => a.reduce((s,x)=>s+get(x),0)
@@ -49,7 +49,7 @@ const paths={
  water:'M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2zM9 15q0 3 3 3'
 }
 const icon=n=>`<svg class="icon ${n==='down'?'down':''}" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[n]}"/></svg>`
-const brand=()=>`<a class="wordmark" href="#home"><svg viewBox="0 0 34 36" class="mark" aria-hidden="true"><path fill="currentColor" d="M17 0C13 5 2 16 2 22c0 8 7 14 15 14s15-6 15-14C32 15 21 4 17 0Z"/><path fill="none" stroke="white" stroke-linecap="round" stroke-width="2.8" d="M8 22c6-6 11 4 18-2 M10 27c6-4 8 3 14-1"/></svg><span>${esc(db.brand.toLowerCase())}</span></a>`
+const brand=()=>`<a class="wordmark" href="#home"><svg viewBox="0 0 34 36" class="mark" aria-hidden="true"><path fill="currentColor" d="M17 0C13 5 2 16 2 22c0 8 7 14 15 14s15-6 15-14C32 15 21 4 17 0Z"/><path fill="none" stroke="white" stroke-linecap="round" stroke-width="2.8" d="M8 22c6-6 11 4 18-2 M10 27c6-4 8 3 14-1"/></svg><span>${esc(db.brand)}</span></a>`
 const btn=(label,fn,ic='',style='')=>`<button class="btn ${style}" type="button" onclick="${fn}">${ic?icon(ic):''}${label}</button>`
 
 const options=(list,val)=>list.map(x=>`<option value="${esc(x)}" ${x===val?'selected':''}>${esc(x)}</option>`).join('')

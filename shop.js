@@ -27,7 +27,7 @@ function initPreview(id){
 }
 function shopHeader(){
  const nav=`<a href="#home" ${!arg?'aria-current="page"':''}>Home</a><a href="#products" ${arg==='all'?'aria-current="page"':''}>All products</a>`
- return `<div class="demoNote">Project demo · Test orders only · No real payments</div><header class="shopHead">
+ return `<div class="demoNote">Demo store · Simulated payments only</div><header class="shopHead">
  <button class="shopMenu" aria-label="Open store menu" onclick="openStoreMenu()">${icon('menu')}</button>
  ${brand()}
  <nav aria-label="Store">${nav}</nav>
@@ -49,12 +49,12 @@ function showPreview(){
  else content=`<div class="empty">This product is unavailable. <a class="under" href="#products">See all products</a></div>`
  document.title=db.brand+' · '+(!arg?'Home':arg==='all'?'All products':selected?.name||'Store')
  $('app').innerHTML=`<div class="store">${shopHeader()}${content}
- <footer class="shopFoot"><div><a href="#home">Home</a><a href="#products">All products</a></div><span>Store preview · ${db.currency} · Test orders only</span></footer></div>`
+ <footer class="shopFoot"><div><a href="#home">Home</a><a href="#products">All products</a></div><span>Flow45° · ${db.currency} · Test orders only</span></footer></div>`
 }
 const entryPrice=p=>Math.min(...p.sizes.map(s=>s.price))
 const shortMoney=n=>money(n,n%100===0)
 function card(p){
- const color=p.colors[0],img=photoOf(p)||photos.classic
+ const color=p.colors[0],img=photoOf(p)||picture
  const choice=browse.size?p.sizes.find(s=>s.name===browse.size):null
  const stock=choice?sum(p.colors,c=>p.stock[key(c.id,choice.id)]):stockOf(p)
  const price=choice?choice.price:entryPrice(p)
@@ -71,16 +71,17 @@ function homePage(ps){
  const list=picks.length?picks:ready.slice(0,4)
  return `<main class="homeMain">
  <section class="hero">
- <img src="${photos.lake}" alt="Sky blue and sage bottles on the shore of a mountain lake" fetchpriority="high">
+ <img src="flow45.jpg" alt="Two pastel Flow45° bottles on a café table between green chairs" fetchpriority="high">
  <div class="heroBody">
- <h1>Take it<br>outside.</h1>
- <p>Reusable bottles and tumblers for trail days and coffee runs.</p>
- <a href="#products" class="shopAll">Shop all products</a></div>
+ <h1>Find your <br>flow<span>.</span></h1>
+ <p>Colorful bottles for everyday moments.</p>
+ <a href="#products" class="shopAll">${ps.length?'Shop all products':'Explore the collection'} <span aria-hidden="true">↗</span></a></div>
  </section>
+ ${!ps.length?'<section class="flowLaunch"><span class="launchDot"></span><h2>Our first collection is coming soon.</h2></section>':`
  <section class="shelf">
  <div class="shelfHead"><h2>${picks.length?'Recommended for you':'Explore the collection'}</h2><a class="under" href="#products">View all products</a></div>
  ${list.length?`<div class="pickGrid">${list.map(card).join('')}</div>`:empty('No products in stock at the moment.')}
- </section></main>`
+ </section>`}</main>`
 }
 function listing(ps){
  const t=browse.text.trim().toLowerCase()
@@ -96,6 +97,8 @@ function listing(ps){
 function refreshCatalog(){$('collection').innerHTML=listing(activeProducts())}
 function clearCatalog(){browse=blankFilter();showPreview()}
 function catalogPage(ps){
+ if(!ps.length)return `<main class="catalogMain shelf"><div class="path"><a href="#home">Home</a><span>/</span>All products</div><h1>All products</h1>
+ <section class="flowEmpty"><span class="launchDot"></span><h2>Coming soon</h2><p>Our first collection will appear here when it launches.</p><a href="#home" class="under">Back to home</a></section></main>`
  const sizes=[...new Set(ps.flatMap(p=>p.sizes.map(s=>s.name)))]
  const ml=s=>parseFloat(s)*(/ml/i.test(s)?1:1000)
  sizes.sort((a,b)=>ml(a)-ml(b))
@@ -169,5 +172,5 @@ function cart(){
   return `<div class="flex between"><div class="thumbRow">${mini(p,c)}<div><h3>${esc(it.name)}</h3><p class="sub">${esc(it.color)} · ${esc(it.size)}</p></div></div>
   <div class="flex"><button aria-label="Decrease quantity or remove" class="btn" onclick="updateBag(${i},-1)">−</button>${it.qty}<button aria-label="Increase quantity" class="btn" onclick="updateBag(${i},1)" ${it.qty>=p.stock[key(it.cid,it.sid)]?'disabled':''}>+</button><b>${money(it.qty*it.price)}</b></div></div>`
  }).join('')+(bag.length?`<div class="flex between line"><b>Subtotal (${db.currency})</b><b>${money(sum(bag,it=>it.qty*it.price))}</b></div>
- <p class="sub">${paired||sameSite?'This test order syncs with the demo inventory in this browser.':'This sample order stays in this tab.'} No payment is taken.</p>${btn('Place test order','testOrder()','','blue')}`:'<p>Your bag is empty.</p>')+btn('Continue shopping',"$('modal').close()"))
+ <p class="sub">${paired||sameSite?'This test order syncs with the demo inventory in this browser.':'This sample order stays in this tab.'} No payment is taken.</p>${btn('Checkout','checkout()','','blue')}`:'<p>Your bag is empty.</p>')+btn('Continue shopping',"$('modal').close()"))
 }

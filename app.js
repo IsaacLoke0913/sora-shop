@@ -1,5 +1,5 @@
 'use strict'
-const sharedKey='sora-pages-v1/'
+const sharedKey='flow45-pages-v1/'
 const orderPrefix=sharedKey+'order/'
 const sameSite=previewOrigin===location.origin&&/^https?:$/.test(location.protocol)
 let db=readCatalog(),arg,paired=false,waiting=null,queuedId=null
@@ -31,12 +31,12 @@ window.addEventListener('storage',event=>{
    queuedId=null
    db=readCatalog()
    if(result.error)modal('Test order declined','<p>'+esc(result.error)+'</p>')
-   else receipt(result.orderId)
+   else if(!bag.length)receipt(result.orderId)
   }
   return
  }
  if(paired&&openerWindow&&!openerWindow.closed)return
- const review=$('modal').open&&$('modal-title').textContent==='Your bag'
+ const review=$('modal').open&&['Your bag','Checkout','Payment declined'].includes($('modal-title').textContent)
  db=readCatalog()
  initPreview(arg)
  showPreview()
@@ -55,12 +55,35 @@ function receipt(id,queued=false){
  initPreview(arg)
  showPreview()
  modal(id?'Test order #'+id+' received':queued?'Test order saved':'Test complete',
-  '<p>'+(id?'The linked test inventory was updated.':queued?'Saved in this browser for the demo store to process when its dashboard opens.':'This order was simulated in this tab only.')+' No payment or shipment was made.</p>'+
+  '<div class="paidDemo">Simulated payment approved'+(id?' · F45-'+esc(id):'')+'</div><p>'+(id?'The linked test inventory was updated.':queued?'Saved in this browser for the demo store to process when its dashboard opens.':'This order was simulated in this tab only.')+' No payment or shipment was made.</p>'+
   btn('Keep shopping',"$('modal').close()",'','blue'))
+}
+let checkoutSignature=''
+function signature(){return JSON.stringify([db.currency,bag])}
+function checkout(){
+ if(!bag.length||waiting)return
+ checkoutSignature=signature()
+ const total=money(sum(bag,i=>i.qty*i.price))
+ modal('Checkout',`<div class="flowSummary">
+ ${bag.map(it=>`<div><span>${esc(it.name)} × ${it.qty}</span><b>${money(it.price*it.qty)}</b></div>`).join('')}
+ <div><strong>Total (${db.currency})</strong><strong>${total}</strong></div></div>
+ <fieldset class="demoCards"><legend>Choose a test card</legend>
+ <label><input name="testCard" type="radio" value="approve" checked>Demo card •••• 4242 <small>Approve</small></label>
+ <label><input name="testCard" type="radio" value="decline" id="declineCard">Demo card •••• 0002 <small>Decline</small></label></fieldset>
+ <p class="sub">Simulation only. No real card details, charge or delivery.</p>
+ ${btn('Simulate payment · '+total,'simulatePayment()','','blue')}${btn('Back to bag','cart()')}`)
+}
+function simulatePayment(){
+ if(waiting||!bag.length||checkoutSignature!==signature()){cart();return}
+ if($('declineCard').checked){
+  modal('Payment declined','<p>The test card was declined. Your bag is saved and no order was placed.</p>'+btn('Try another card','checkout()','','blue')+btn('Back to bag','cart()'))
+  return
+ }
+ testOrder()
 }
 function testOrder(){
  if(waiting||!bag.length)return
- const request={type:'test-order',id:Date.now()+'-'+crypto.randomUUID(),currency:db.currency,items:bag.map(({pid,cid,sid,price,qty})=>({pid,cid,sid,price,qty}))}
+ const request={type:'test-order',payment:'demo-approved',id:Date.now()+'-'+crypto.randomUUID(),currency:db.currency,items:bag.map(({pid,cid,sid,price,qty})=>({pid,cid,sid,price,qty}))}
  if(!paired||openerWindow?.closed){
   if(sameSite){
    try{localStorage.setItem(orderPrefix+request.id,JSON.stringify(request))}
@@ -86,7 +109,7 @@ function testOrder(){
   }
  },8000)
  waiting={id,timer}
- modal('Sending test order','<p>Checking inventory…</p>')
+ modal('Processing demo payment','<p>Checking inventory…</p>')
  openerWindow.postMessage(request,previewOrigin)
 }
 window.addEventListener('message',event=>{
