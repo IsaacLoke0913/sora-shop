@@ -22,7 +22,12 @@ input[type=checkbox]{width:17px;height:17px}
 .round{width:34px;height:34px;border-radius:8px;display:grid;place-items:center}.round:hover{background:#eef3fa}
 #modal{color:var(--ink);width:min(520px,94vw);padding:0;border:0;border-radius:19px;box-shadow:0 20px 65px #12264822;max-height:90dvh;overflow-wrap:anywhere}
 #modal::backdrop{background:#0a1b3c66;backdrop-filter:blur(2px)}#modal .cardHead{border-bottom:1px solid var(--edge);padding:17px 23px}
-#modal:has(.zoomed){width:min(94vw,86vh)}.zoomed{display:block;aspect-ratio:1;width:100%;position:relative}.zoomed .shot{inset:0;position:absolute;background:var(--picture) center/cover}.zoomed .shot:after{display:var(--display);content:"";position:absolute;inset:0;clip-path:url(#mask);background:inherit;filter:var(--tone)}
+#modal:has(.zoomed){width:fit-content;max-width:94vw;overflow:hidden}
+.zoomed{display:grid;place-items:center;position:relative;cursor:zoom-out;min-width:92px;min-height:92px}
+.zoomed img{display:block;max-width:94vw;max-height:88dvh;width:auto;height:auto;object-fit:contain}
+.zoomed .round{position:absolute;top:10px;right:10px;background:white;box-shadow:0 1px 8px #0002}
+.photoTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mini.custom:before{background:white var(--pic) center/contain no-repeat}
 @media(max-width:560px){.pad{padding:17px}.stack{gap:16px}}
 .wordmark{align-items:center}
 @media(max-width:740px) and (min-width:385px){

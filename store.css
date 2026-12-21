@@ -50,8 +50,8 @@ article{min-width:0}
  .pick{position:relative;min-width:0;container-type:inline-size}
  .pick a{display:block}
  .packShot{background:#f0f4f8;border-radius:18px;overflow:hidden;aspect-ratio:1;position:relative}
- .packShot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s}
- .pick a:hover{opacity:1}.pick a:hover img{transform:scale(1.04)}.pick a:hover h3{color:var(--blue)}
+ .packShot img,.photo img,.thumb img{display:block;width:100%;height:100%;object-fit:contain;background:white}
+ .pick a:hover{opacity:1}.pick a:hover h3{color:var(--blue)}
  .pickLine{margin:15px 0 4px;display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
  .pickLine h3{font-size:clamp(1.04rem,1.34vw,1.4rem);line-height:1.2;font-weight:650;letter-spacing:-.025em;overflow-wrap:anywhere}
  .pickLine span{font-size:1rem;line-height:1.35;font-weight:550}
@@ -186,3 +186,5 @@ article{min-width:0}
 .store .flowLaunch{gap:8px;padding:30px 5%}
 .store .flowLaunch h2{font-size:clamp(16px,4.4vw,22px)}
 }
+
+.store .photo img,.store .thumb img{position:absolute;inset:0}.store .thumb{border:1px solid #dce3ec}

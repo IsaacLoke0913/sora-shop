@@ -1,14 +1,13 @@
 'use strict'
-let selected,ci=0,si=0,qty=1,view=0,bag=[]
+let selected,ci=0,si=0,qty=1,bag=[]
 const activeProducts=()=>db.products.filter(p=>p.status==='Active')
-const zooms=['none','translateY(92%) scale(3)','translateY(-48%) scale(3)']
 const blankFilter=()=>({text:'',size:'',sort:'featured',stock:false})
 let browse=blankFilter()
 function initPreview(id){
  const ps=activeProducts()
  if(!id)browse=blankFilter()
  selected=ps.find(p=>p.id===id)
- ci=0;si=0;qty=1;view=0
+ ci=0;si=0;qty=1
  if(selected){
   const p=selected
   const filtered=p.sizes.findIndex(s=>s.name===browse.size)
@@ -125,18 +124,15 @@ function quickAdd(id){
  <button class="btn blue" id="confirmQuick">Add to bag</button><a class="textBtn" href="#product/${p.id}">View product details</a>`)
  $('confirmQuick').onclick=()=>{const choice=choices[+$('quickChoice').value];putInBag(p,choice.c,choice.s,1)}
 }
-function shot(p,c){
- return `--picture:url('${photoOf(p)||picture}');--tone:${tones[c.tone][2]};--display:${photoOf(p)?'none':'block'}`
-}
 function productDetail(p){
 
  const c=p.colors[ci],s=p.sizes[si]
  const stock=p.stock[key(c.id,s.id)],left=stock-inBag(p,c,s)
- const gallery=photoOf(p)?['none','scale(2)']:zooms
+ const src=esc(photoOf(p)||picture)
  const info=(ic,name,body)=>body?`<details><summary>${icon(ic)}${name}</summary><p>${esc(body)}</p></details>`:''
  return `<div class="path detailPath"><a href="#home">Home</a><span>/</span><a href="#products">All products</a><span>/</span><span class="truncate">${esc(p.name)}</span></div>
- <main id="shop" style="${shot(p,c)}"><section><button class="photo" onclick="zoom()" aria-label="Enlarge bottle photo"><span class="shot" style="transform:${gallery[view]}"></span><span class="zoom">${icon('zoom')}</span></button>
- <div class="choices">${gallery.map((z,i)=>`<button class="thumb" aria-label="Photo ${i+1}" aria-pressed="${i===view}" onclick="view=${i};showPreview()"><span class="shot" style="transform:${z}"></span></button>`).join('')}</div></section>
+ <main id="shop"><section><button class="photo" onclick="zoom()" aria-label="Enlarge bottle photo"><img src="${src}" alt="${esc(p.name)}"><span class="zoom">${icon('zoom')}</span></button>
+ <div class="choices"><button class="thumb" aria-label="View full photo" onclick="zoom()"><img src="${src}" alt=""></button></div></section>
  <article><div class="tag">${esc(p.tag.toUpperCase())}</div><h1>${esc(p.name)}</h1><div id="price">${money(s.price)}</div>
  <p>${esc(p.description)}</p><hr><b>Color</b><span id="tone">${esc(c.name)}</span>
  <div class="choices">${p.colors.map((x,i)=>`<button class="dot" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-pressed="${i===ci}" style="background:${tones[x.tone][1]}" onclick="ci=${i};qty=1;showPreview()"></button>`).join('')}</div>
@@ -148,8 +144,9 @@ function productDetail(p){
  </article></main>`
 }
 function zoom(){
- $('modal').innerHTML=`<button aria-label="Close photo" class="zoomed" style="${shot(selected,selected.colors[ci])}" onclick="$('modal').close()"><span class="shot" style="transform:${photoOf(selected)?['none','scale(2)'][view]:zooms[view]}"></span></button>`
- $('modal').showModal()
+ const dlg=$('modal')
+ dlg.innerHTML=`<button aria-label="Close photo" class="zoomed" onclick="$('modal').close()"><img src="${esc(photoOf(selected)||picture)}" alt="${esc(selected.name)}"><span class="round" aria-hidden="true">${icon('close')}</span><span id="modal-title" class="photoTitle">${esc(selected.name)}</span></button>`
+ dlg.showModal()
 }
 const inBag=(p,c,s)=>bag.find(i=>i.pid===p.id&&i.cid===c.id&&i.sid===s.id)?.qty||0
 function addItem(){putInBag(selected,selected.colors[ci],selected.sizes[si],qty)}
