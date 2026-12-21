@@ -1,5 +1,5 @@
 'use strict'
-let selected,ci=0,si=0,qty=1,bag=[]
+let selected,si=0,qty=1,bag=[]
 const activeProducts=()=>db.products.filter(p=>p.status==='Active')
 const blankFilter=()=>({text:'',size:'',sort:'featured',stock:false})
 let browse=blankFilter()
@@ -7,21 +7,21 @@ function initPreview(id){
  const ps=activeProducts()
  if(!id)browse=blankFilter()
  selected=ps.find(p=>p.id===id)
- ci=0;si=0;qty=1
+ si=0;qty=1
  if(selected){
   const p=selected
   const filtered=p.sizes.findIndex(s=>s.name===browse.size)
   si=filtered!==-1?filtered:p.sizes.length>1&&p.id==='everyday'?1:0
-  if(!p.stock[key(p.colors[0].id,p.sizes[si].id)]){
+  if(!p.stock[p.sizes[si].id]){
    const rows=variants(p).filter(x=>x.qty>0)
    const v=rows.find(x=>x.s===p.sizes[si])||(filtered<0?rows[0]:null)
-   if(v){ci=p.colors.indexOf(v.c);si=p.sizes.indexOf(v.s)}
+   if(v){si=p.sizes.indexOf(v.s)}
   }
  }
  bag=bag.flatMap(it=>{
-  const p=ps.find(x=>x.id===it.pid),c=p?.colors.find(x=>x.id===it.cid),s=p?.sizes.find(x=>x.id===it.sid)
-  if(!c||!s||!p.stock[key(c.id,s.id)])return []
-  return [lineItem(p,c,s,Math.min(it.qty,p.stock[key(c.id,s.id)]))]
+  const p=ps.find(x=>x.id===it.pid),s=p?.sizes.find(x=>x.id===it.sid)
+  if(!s||!p.stock[s.id])return []
+  return [lineItem(p,s,Math.min(it.qty,p.stock[s.id]))]
  })
 }
 function shopHeader(){
@@ -53,13 +53,13 @@ function showPreview(){
 const entryPrice=p=>Math.min(...p.sizes.map(s=>s.price))
 const shortMoney=n=>money(n,n%100===0)
 function card(p){
- const color=p.colors.find(c=>p.sizes.some(s=>p.stock[key(c.id,s.id)]>0))||p.colors[0],img=photoOf(p,color)||picture
+ const img=photoOf(p)||picture
  const choice=browse.size?p.sizes.find(s=>s.name===browse.size):null
- const stock=choice?sum(p.colors,c=>p.stock[key(c.id,choice.id)]):stockOf(p)
+ const stock=choice?p.stock[choice.id]:stockOf(p)
  const price=choice?choice.price:entryPrice(p)
  return `<div class="pick">
  <a href="#product/${p.id}" aria-label="${esc(p.name)}">
- <div class="packShot"><img alt="${esc(p.name+' in '+color.name)}" src="${img}" style="filter:${photoOf(p,color)?'none':tones[color.tone][2]}">${stock?'':'<span class="sold">Sold out</span>'}</div>
+ <div class="packShot"><img alt="${esc(p.name)}" src="${img}">${stock?'':'<span class="sold">Sold out</span>'}</div>
  <div class="pickLine"><h3>${esc(p.name)}</h3><span>${!choice&&p.sizes.some(s=>s.price!==price)?'From ':''}${shortMoney(price)}</span></div>
  <div class="sizeNote">${esc(p.sizes.map(s=>s.name).join(' · '))}</div></a>
  ${stock?`<button class="quick" aria-label="Quick add ${esc(p.name)}" title="Quick add" onclick="quickAdd('${p.id}')">${icon('plus')}</button>`:''}</div>`
@@ -84,7 +84,7 @@ function homePage(ps){
 }
 function listing(ps){
  const t=browse.text.trim().toLowerCase()
- const result=ps.filter(p=>[p.name,p.tag,...p.colors.map(c=>c.name),...p.sizes.map(s=>s.name)].join(' ').toLowerCase().includes(t)&&variants(p).some(v=>(!browse.size||v.s.name===browse.size)&&(!browse.stock||v.qty>0)))
+ const result=ps.filter(p=>[p.name,p.tag,...p.sizes.map(s=>s.name)].join(' ').toLowerCase().includes(t)&&variants(p).some(v=>(!browse.size||v.s.name===browse.size)&&(!browse.stock||v.qty>0)))
  const price=p=>p.sizes.find(s=>s.name===browse.size)?.price??entryPrice(p)
  if(browse.sort==='low')result.sort((a,b)=>price(a)-price(b))
  if(browse.sort==='high')result.sort((a,b)=>price(b)-price(a))
@@ -115,28 +115,26 @@ function catalogPage(ps){
 function quickAdd(id){
  const p=product(id)
  if(!p||p.status!=='Active')return
- const choices=variants(p).filter(v=>v.qty>inBag(p,v.c,v.s))
+ const choices=variants(p).filter(v=>v.qty>inBag(p,v.s))
  if(!choices.length){cart();return}
- if(p.sizes.length*p.colors.length===1){const {c,s}=choices[0];putInBag(p,c,s,1);return}
+ if(p.sizes.length===1){const {s}=choices[0];putInBag(p,s,1);return}
  const preferred=Math.max(0,choices.findIndex(v=>v.s.name===browse.size))
- modal('Quick add',`<div class="thumbRow"><span id="quickPhoto">${mini(p,choices[preferred].c)}</span><h3>${esc(p.name)}</h3></div>
- <label class="field">Color and size<select class="input" id="quickChoice">${choices.map(({c,s},i)=>`<option value="${i}" ${i===preferred?'selected':''}>${esc(c.name)} · ${esc(s.name)} · ${money(s.price)}</option>`).join('')}</select></label>
+ modal('Quick add',`<div class="thumbRow">${mini(p)}<h3>${esc(p.name)}</h3></div>
+ <label class="field">Size<select class="input" id="quickChoice">${choices.map(({s},i)=>`<option value="${i}" ${i===preferred?'selected':''}>${esc(s.name)} · ${money(s.price)}</option>`).join('')}</select></label>
  <button class="btn blue" id="confirmQuick">Add to bag</button><a class="textBtn" href="#product/${p.id}">View product details</a>`)
- $('quickChoice').onchange=()=>{$('quickPhoto').innerHTML=mini(p,choices[+$('quickChoice').value].c)}
- $('confirmQuick').onclick=()=>{const choice=choices[+$('quickChoice').value];putInBag(p,choice.c,choice.s,1)}
+ $('confirmQuick').onclick=()=>{const choice=choices[+$('quickChoice').value];putInBag(p,choice.s,1)}
 }
 function productDetail(p){
 
- const c=p.colors[ci],s=p.sizes[si]
- const stock=p.stock[key(c.id,s.id)],left=stock-inBag(p,c,s)
- const src=esc(photoOf(p,c)||picture)
+ const s=p.sizes[si]
+ const stock=p.stock[s.id],left=stock-inBag(p,s)
+ const src=esc(photoOf(p)||picture)
  const info=(ic,name,body)=>body?`<details><summary>${icon(ic)}${name}</summary><p>${esc(body)}</p></details>`:''
  return `<div class="path detailPath"><a href="#home">Home</a><span>/</span><a href="#products">All products</a><span>/</span><span class="truncate">${esc(p.name)}</span></div>
- <main id="shop"><section><button class="photo" onclick="zoom()" aria-label="Enlarge bottle photo"><img src="${src}" alt="${esc(p.name+' in '+c.name)}"><span class="zoom">${icon('zoom')}</span></button>
+ <main id="shop"><section><button class="photo" onclick="zoom()" aria-label="Enlarge bottle photo"><img src="${src}" alt="${esc(p.name)}"><span class="zoom">${icon('zoom')}</span></button>
  <div class="choices"><button class="thumb" aria-label="View full photo" onclick="zoom()"><img src="${src}" alt=""></button></div></section>
  <article><div class="tag">${esc(p.tag.toUpperCase())}</div><h1>${esc(p.name)}</h1><div id="price">${money(s.price)}</div>
- <p>${esc(p.description)}</p><hr><b>Color</b><span id="tone">${esc(c.name)}</span>
- <div class="choices">${p.colors.map((x,i)=>`<button class="dot" title="${esc(x.name)}" aria-label="${esc(x.name)}" aria-pressed="${i===ci}" style="background:${tones[x.tone][1]}" onclick="ci=${i};qty=1;showPreview()"></button>`).join('')}</div>
+ <p>${esc(p.description)}</p><hr>
  <b>Size</b><div class="choices">${p.sizes.map((x,i)=>`<button class="size" aria-pressed="${i===si}" onclick="si=${i};qty=1;showPreview()">${esc(x.name)}</button>`).join('')}</div>
  <div class="buy"><div class="step"><button aria-label="Decrease quantity" onclick="qty--;showPreview()" ${qty<2?'disabled':''}>−</button>${qty}<button aria-label="Increase quantity" onclick="qty++;showPreview()" ${qty>=left?'disabled':''}>+</button></div>
  <button class="primary" onclick="addItem()" ${left<qty?'disabled':''}>${stock?left>0?'Add to bag · '+money(s.price*qty):'All stock in bag':'Sold out'}</button></div>
@@ -146,29 +144,29 @@ function productDetail(p){
 }
 function zoom(){
  const dlg=$('modal')
- dlg.innerHTML=`<button aria-label="Close photo" class="zoomed" onclick="$('modal').close()"><img src="${esc(photoOf(selected,selected.colors[ci])||picture)}" alt="${esc(selected.name)}"><span class="round" aria-hidden="true">${icon('close')}</span><span id="modal-title" class="photoTitle">${esc(selected.name)}</span></button>`
+ dlg.innerHTML=`<button aria-label="Close photo" class="zoomed" onclick="$('modal').close()"><img src="${esc(photoOf(selected)||picture)}" alt="${esc(selected.name)}"><span class="round" aria-hidden="true">${icon('close')}</span><span id="modal-title" class="photoTitle">${esc(selected.name)}</span></button>`
  dlg.showModal()
 }
-const inBag=(p,c,s)=>bag.find(i=>i.pid===p.id&&i.cid===c.id&&i.sid===s.id)?.qty||0
-function addItem(){putInBag(selected,selected.colors[ci],selected.sizes[si],qty)}
-function putInBag(p,c,s,n){
- const item=bag.find(i=>i.pid===p.id&&i.cid===c.id&&i.sid===s.id)
- if(inBag(p,c,s)+n>p.stock[key(c.id,s.id)])return
- if(item)item.qty+=n;else bag.push(lineItem(p,c,s,n))
+const inBag=(p,s)=>bag.find(i=>i.pid===p.id&&i.sid===s.id)?.qty||0
+function addItem(){putInBag(selected,selected.sizes[si],qty)}
+function putInBag(p,s,n){
+ const item=bag.find(i=>i.pid===p.id&&i.sid===s.id)
+ if(inBag(p,s)+n>p.stock[s.id])return
+ if(item)item.qty+=n;else bag.push(lineItem(p,s,n))
  qty=1;showPreview();cart()
 }
 function updateBag(i,n){
  const it=bag[i]
- if(n+it.qty>product(it.pid).stock[key(it.cid,it.sid)])return
+ if(n+it.qty>product(it.pid).stock[it.sid])return
  it.qty+=n
  if(it.qty===0)bag.splice(i,1)
  qty=1;showPreview();cart()
 }
 function cart(){
  modal('Your bag',bag.map((it,i)=>{
-  const p=product(it.pid),c=p.colors.find(x=>x.id===it.cid)
-  return `<div class="flex between"><div class="thumbRow">${mini(p,c)}<div><h3>${esc(it.name)}</h3><p class="sub">${esc(it.color)} · ${esc(it.size)}</p></div></div>
-  <div class="flex"><button aria-label="Decrease quantity or remove" class="btn" onclick="updateBag(${i},-1)">−</button>${it.qty}<button aria-label="Increase quantity" class="btn" onclick="updateBag(${i},1)" ${it.qty>=p.stock[key(it.cid,it.sid)]?'disabled':''}>+</button><b>${money(it.qty*it.price)}</b></div></div>`
+  const p=product(it.pid)
+  return `<div class="flex between"><div class="thumbRow">${mini(p)}<div><h3>${esc(it.name)}</h3><p class="sub">${esc(it.size)}</p></div></div>
+  <div class="flex"><button aria-label="Decrease quantity or remove" class="btn" onclick="updateBag(${i},-1)">−</button>${it.qty}<button aria-label="Increase quantity" class="btn" onclick="updateBag(${i},1)" ${it.qty>=p.stock[it.sid]?'disabled':''}>+</button><b>${money(it.qty*it.price)}</b></div></div>`
  }).join('')+(bag.length?`<div class="flex between line"><b>Subtotal (${db.currency})</b><b>${money(sum(bag,it=>it.qty*it.price))}</b></div>
  <p class="sub">${paired||sameSite?'This test order syncs with the demo inventory in this browser.':'This sample order stays in this tab.'} No payment is taken.</p>${btn('Checkout','checkout()','','blue')}`:'<p>Your bag is empty.</p>')+btn('Continue shopping',"$('modal').close()"))
 }

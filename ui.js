@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id)
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const picture = 'placeholder.svg'
 const photos={}
-const photoOf=(p,c)=>c?.image||p?.image||photos[p?.art]||''
+const photoOf=p=>p?.image||photos[p?.art]||''
 
 const sum = (a,get=x=>x) => a.reduce((s,x)=>s+get(x),0)
 const money = (cents,rounded=false) => new Intl.NumberFormat('en-US',{style:'currency',currency:db.currency,maximumFractionDigits:rounded?0:2,minimumFractionDigits:rounded?0:2}).format(cents/100)
@@ -12,17 +12,26 @@ const stockOf = p=>sum(Object.values(p.stock))
 const product = id=>db.products.find(p=>p.id===id)
 const key = (c,s)=>c+':'+s
 
-const tones=[
- ['Sky Blue','#9acff5','none'],['Sage','#9fcbac','hue-rotate(-75deg) saturate(.45)'],
- ['Lilac','#c5acef','hue-rotate(58deg) saturate(.72)'],['Rose','#f1b5c5','hue-rotate(140deg) saturate(.68)'],
- ['Graphite','#485466','grayscale(1) brightness(.44)'],['Peach','#f8ae91','hue-rotate(176deg) saturate(.9)'],['Yellow','#ffda78','none'],['Pink','#f7b9c5','none'],['Green','#477c5b','none']]
+// Read older local listings and exported catalogs without losing stock.
+function bySize(data,archive=false){
+ for(const p of data.products){
+  if(!Array.isArray(p.colors))continue
+  const previous=p.stock
+  p.stock=Object.fromEntries(p.sizes.map(s=>[s.id,p.colors.reduce((n,c)=>n+(previous[key(c.id,s.id)]||0),0)]))
+  const images=p.colors.filter(c=>c.image).map(c=>c.image)
+  if(!p.image)p.image=images.shift()||''
+  if(archive&&images.length)p.previousPhotos=images
+  delete p.colors
+ }
+ return data
+}
 
-function lineItem(p,c,s,qty){
- return {pid:p.id,name:p.name,cid:c.id,color:c.name,sid:s.id,size:s.name,price:s.price,qty}
+function lineItem(p,s,qty){
+ return {pid:p.id,name:p.name,sid:s.id,size:s.name,price:s.price,qty}
 }
 
 function variants(p){
- return p.colors.flatMap(c=>p.sizes.map(s=>({p,c,s,k:key(c.id,s.id),qty:p.stock[key(c.id,s.id)]})))
+ return p.sizes.map(s=>({p,s,k:s.id,qty:p.stock[s.id]}))
 }
 
 const paths={
@@ -56,7 +65,7 @@ const options=(list,val)=>list.map(x=>`<option value="${esc(x)}" ${x===val?'sele
 
 const empty=text=>`<div class="empty">${text}</div>`
 
-const mini=(p,c)=>`<span class="mini ${photoOf(p,c)?'custom':''}" aria-hidden="true" style="--tint:${tones[c?.tone||0][1]}36;--pic:url('${photoOf(p,c)||picture}');--tone:${tones[c?.tone||0][2]}"></span>`
+const mini=p=>`<span class="mini custom" aria-hidden="true" style="--pic:url('${photoOf(p)||picture}')"></span>`
 function modal(title,content){
  const dlg=$('modal')
  dlg.innerHTML=`<div class="cardHead"><h2 id="modal-title">${esc(title)}</h2><button type="button" aria-label="Close" class="round" onclick="$('modal').close()">${icon('close')}</button></div><div class="pad stack">${content}</div>`

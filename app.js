@@ -6,16 +6,17 @@ let db=readCatalog(),arg,paired=false,waiting=null,queuedId=null
 const openerWindow=location.hash==='#linked'?window.opener:null
 let pairingTimer
 function readCatalog(){
- const fallback=structuredClone(catalog)
+ const fallback=bySize(structuredClone(catalog))
  if(!sameSite)return fallback
  try{
   const current=JSON.parse(localStorage.getItem(sharedKey+'catalog'))||fallback
   if(!Array.isArray(current.products))return fallback
+  bySize(current)
   // Reserve items in this browser until the dashboard processes the order.
   for(const k of Object.keys(localStorage).filter(k=>k.startsWith(orderPrefix))){
    for(const line of JSON.parse(localStorage.getItem(k)).items){
     const p=current.products.find(p=>p.id===line.pid)
-    const variant=key(line.cid,line.sid)
+    const variant=line.sid
     if(p&&p.stock[variant]!=null&&Number.isSafeInteger(line.qty)&&line.qty>0)
      p.stock[variant]=Math.max(0,p.stock[variant]-line.qty)
    }
@@ -83,7 +84,7 @@ function simulatePayment(){
 }
 function testOrder(){
  if(waiting||!bag.length)return
- const request={type:'test-order',payment:'demo-approved',id:Date.now()+'-'+crypto.randomUUID(),currency:db.currency,items:bag.map(({pid,cid,sid,price,qty})=>({pid,cid,sid,price,qty}))}
+ const request={type:'test-order',payment:'demo-approved',id:Date.now()+'-'+crypto.randomUUID(),currency:db.currency,items:bag.map(({pid,sid,price,qty})=>({pid,sid,price,qty}))}
  if(!paired||openerWindow?.closed){
   if(sameSite){
    try{localStorage.setItem(orderPrefix+request.id,JSON.stringify(request))}
@@ -93,7 +94,7 @@ function testOrder(){
    receipt(null,true)
    return
   }
-  for(const line of bag)product(line.pid).stock[key(line.cid,line.sid)]-=line.qty
+  for(const line of bag)product(line.pid).stock[line.sid]-=line.qty
   receipt()
   return
  }
@@ -119,14 +120,14 @@ window.addEventListener('message',event=>{
  if(msg.type==='result'&&waiting?.id===msg.id&&waiting){
   clearTimeout(waiting.timer)
   waiting=null
-  db=msg.catalog
+  db=bySize(msg.catalog)
   if(msg.orderId){receipt(msg.orderId);return}
   initPreview(arg);showPreview()
   modal('Order not saved',`<p>${esc(msg.error)}</p>`+btn('Review bag','cart()','','blue'))
  }else if(msg.type==='catalog'&&!waiting){
   clearTimeout(pairingTimer)
   paired=true
-  db=msg.catalog
+  db=bySize(msg.catalog)
   if($('modal').open)$('modal').close()
   initPreview(arg)
   showPreview()
