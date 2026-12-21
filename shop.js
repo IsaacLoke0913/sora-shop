@@ -53,13 +53,13 @@ function showPreview(){
 const entryPrice=p=>Math.min(...p.sizes.map(s=>s.price))
 const shortMoney=n=>money(n,n%100===0)
 function card(p){
- const color=p.colors[0],img=photoOf(p)||picture
+ const color=p.colors.find(c=>p.sizes.some(s=>p.stock[key(c.id,s.id)]>0))||p.colors[0],img=photoOf(p,color)||picture
  const choice=browse.size?p.sizes.find(s=>s.name===browse.size):null
  const stock=choice?sum(p.colors,c=>p.stock[key(c.id,choice.id)]):stockOf(p)
  const price=choice?choice.price:entryPrice(p)
  return `<div class="pick">
  <a href="#product/${p.id}" aria-label="${esc(p.name)}">
- <div class="packShot"><img alt="${esc(p.name+' in '+color.name)}" src="${img}" style="filter:${photoOf(p)?'none':tones[color.tone][2]}">${stock?'':'<span class="sold">Sold out</span>'}</div>
+ <div class="packShot"><img alt="${esc(p.name+' in '+color.name)}" src="${img}" style="filter:${photoOf(p,color)?'none':tones[color.tone][2]}">${stock?'':'<span class="sold">Sold out</span>'}</div>
  <div class="pickLine"><h3>${esc(p.name)}</h3><span>${!choice&&p.sizes.some(s=>s.price!==price)?'From ':''}${shortMoney(price)}</span></div>
  <div class="sizeNote">${esc(p.sizes.map(s=>s.name).join(' · '))}</div></a>
  ${stock?`<button class="quick" aria-label="Quick add ${esc(p.name)}" title="Quick add" onclick="quickAdd('${p.id}')">${icon('plus')}</button>`:''}</div>`
@@ -118,20 +118,21 @@ function quickAdd(id){
  const choices=variants(p).filter(v=>v.qty>inBag(p,v.c,v.s))
  if(!choices.length){cart();return}
  if(p.sizes.length*p.colors.length===1){const {c,s}=choices[0];putInBag(p,c,s,1);return}
- const preferred=choices.findIndex(v=>v.s.name===browse.size)
- modal('Quick add',`<div class="thumbRow">${mini(p,p.colors[0])}<h3>${esc(p.name)}</h3></div>
+ const preferred=Math.max(0,choices.findIndex(v=>v.s.name===browse.size))
+ modal('Quick add',`<div class="thumbRow"><span id="quickPhoto">${mini(p,choices[preferred].c)}</span><h3>${esc(p.name)}</h3></div>
  <label class="field">Color and size<select class="input" id="quickChoice">${choices.map(({c,s},i)=>`<option value="${i}" ${i===preferred?'selected':''}>${esc(c.name)} · ${esc(s.name)} · ${money(s.price)}</option>`).join('')}</select></label>
  <button class="btn blue" id="confirmQuick">Add to bag</button><a class="textBtn" href="#product/${p.id}">View product details</a>`)
+ $('quickChoice').onchange=()=>{$('quickPhoto').innerHTML=mini(p,choices[+$('quickChoice').value].c)}
  $('confirmQuick').onclick=()=>{const choice=choices[+$('quickChoice').value];putInBag(p,choice.c,choice.s,1)}
 }
 function productDetail(p){
 
  const c=p.colors[ci],s=p.sizes[si]
  const stock=p.stock[key(c.id,s.id)],left=stock-inBag(p,c,s)
- const src=esc(photoOf(p)||picture)
+ const src=esc(photoOf(p,c)||picture)
  const info=(ic,name,body)=>body?`<details><summary>${icon(ic)}${name}</summary><p>${esc(body)}</p></details>`:''
  return `<div class="path detailPath"><a href="#home">Home</a><span>/</span><a href="#products">All products</a><span>/</span><span class="truncate">${esc(p.name)}</span></div>
- <main id="shop"><section><button class="photo" onclick="zoom()" aria-label="Enlarge bottle photo"><img src="${src}" alt="${esc(p.name)}"><span class="zoom">${icon('zoom')}</span></button>
+ <main id="shop"><section><button class="photo" onclick="zoom()" aria-label="Enlarge bottle photo"><img src="${src}" alt="${esc(p.name+' in '+c.name)}"><span class="zoom">${icon('zoom')}</span></button>
  <div class="choices"><button class="thumb" aria-label="View full photo" onclick="zoom()"><img src="${src}" alt=""></button></div></section>
  <article><div class="tag">${esc(p.tag.toUpperCase())}</div><h1>${esc(p.name)}</h1><div id="price">${money(s.price)}</div>
  <p>${esc(p.description)}</p><hr><b>Color</b><span id="tone">${esc(c.name)}</span>
@@ -145,7 +146,7 @@ function productDetail(p){
 }
 function zoom(){
  const dlg=$('modal')
- dlg.innerHTML=`<button aria-label="Close photo" class="zoomed" onclick="$('modal').close()"><img src="${esc(photoOf(selected)||picture)}" alt="${esc(selected.name)}"><span class="round" aria-hidden="true">${icon('close')}</span><span id="modal-title" class="photoTitle">${esc(selected.name)}</span></button>`
+ dlg.innerHTML=`<button aria-label="Close photo" class="zoomed" onclick="$('modal').close()"><img src="${esc(photoOf(selected,selected.colors[ci])||picture)}" alt="${esc(selected.name)}"><span class="round" aria-hidden="true">${icon('close')}</span><span id="modal-title" class="photoTitle">${esc(selected.name)}</span></button>`
  dlg.showModal()
 }
 const inBag=(p,c,s)=>bag.find(i=>i.pid===p.id&&i.cid===c.id&&i.sid===s.id)?.qty||0

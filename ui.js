@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id)
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const picture = 'placeholder.svg'
 const photos={}
-const photoOf=p=>p?.image||photos[p?.art]||''
+const photoOf=(p,c)=>c?.image||p?.image||photos[p?.art]||''
 
 const sum = (a,get=x=>x) => a.reduce((s,x)=>s+get(x),0)
 const money = (cents,rounded=false) => new Intl.NumberFormat('en-US',{style:'currency',currency:db.currency,maximumFractionDigits:rounded?0:2,minimumFractionDigits:rounded?0:2}).format(cents/100)
@@ -15,7 +15,7 @@ const key = (c,s)=>c+':'+s
 const tones=[
  ['Sky Blue','#9acff5','none'],['Sage','#9fcbac','hue-rotate(-75deg) saturate(.45)'],
  ['Lilac','#c5acef','hue-rotate(58deg) saturate(.72)'],['Rose','#f1b5c5','hue-rotate(140deg) saturate(.68)'],
- ['Graphite','#485466','grayscale(1) brightness(.44)'],['Peach','#f8ae91','hue-rotate(176deg) saturate(.9)']]
+ ['Graphite','#485466','grayscale(1) brightness(.44)'],['Peach','#f8ae91','hue-rotate(176deg) saturate(.9)'],['Yellow','#ffda78','none'],['Pink','#f7b9c5','none'],['Green','#477c5b','none']]
 
 function lineItem(p,c,s,qty){
  return {pid:p.id,name:p.name,cid:c.id,color:c.name,sid:s.id,size:s.name,price:s.price,qty}
@@ -56,7 +56,7 @@ const options=(list,val)=>list.map(x=>`<option value="${esc(x)}" ${x===val?'sele
 
 const empty=text=>`<div class="empty">${text}</div>`
 
-const mini=(p,c)=>`<span class="mini ${photoOf(p)?'custom':''}" aria-hidden="true" style="--tint:${tones[c?.tone||0][1]}36;--pic:url('${photoOf(p)||picture}');--tone:${tones[c?.tone||0][2]}"></span>`
+const mini=(p,c)=>`<span class="mini ${photoOf(p,c)?'custom':''}" aria-hidden="true" style="--tint:${tones[c?.tone||0][1]}36;--pic:url('${photoOf(p,c)||picture}');--tone:${tones[c?.tone||0][2]}"></span>`
 function modal(title,content){
  const dlg=$('modal')
  dlg.innerHTML=`<div class="cardHead"><h2 id="modal-title">${esc(title)}</h2><button type="button" aria-label="Close" class="round" onclick="$('modal').close()">${icon('close')}</button></div><div class="pad stack">${content}</div>`
