@@ -26,7 +26,7 @@ function initPreview(id){
 }
 function shopHeader(){
  const nav=`<a href="#home" ${!arg?'aria-current="page"':''}>Home</a><a href="#products" ${arg==='all'?'aria-current="page"':''}>All products</a>`
- return `<div class="demoNote">Demo store · Simulated payments only</div><header class="shopHead">
+ return `<header class="shopHead">
  <button class="shopMenu" aria-label="Open store menu" onclick="openStoreMenu()">${icon('menu')}</button>
  ${brand()}
  <nav aria-label="Store">${nav}</nav>
@@ -48,7 +48,7 @@ function showPreview(){
  else content=`<div class="empty">This product is unavailable. <a class="under" href="#products">See all products</a></div>`
  document.title=db.brand+' · '+(!arg?'Home':arg==='all'?'All products':selected?.name||'Store')
  $('app').innerHTML=`<div class="store">${shopHeader()}${content}
- <footer class="shopFoot"><div><a href="#home">Home</a><a href="#products">All products</a></div><span>Flow45° · ${db.currency} · Test orders only</span></footer></div>`
+ <footer class="shopFoot"><div><a href="#home">Home</a><a href="#products">All products</a></div><span>Flow45° · ${db.currency}</span></footer></div>`
 }
 const entryPrice=p=>Math.min(...p.sizes.map(s=>s.price))
 const shortMoney=n=>money(n,n%100===0)
@@ -168,5 +168,5 @@ function cart(){
   return `<div class="flex between"><div class="thumbRow">${mini(p)}<div><h3>${esc(it.name)}</h3><p class="sub">${esc(it.size)}</p></div></div>
   <div class="flex"><button aria-label="Decrease quantity or remove" class="btn" onclick="updateBag(${i},-1)">−</button>${it.qty}<button aria-label="Increase quantity" class="btn" onclick="updateBag(${i},1)" ${it.qty>=p.stock[it.sid]?'disabled':''}>+</button><b>${money(it.qty*it.price)}</b></div></div>`
  }).join('')+(bag.length?`<div class="flex between line"><b>Subtotal (${db.currency})</b><b>${money(sum(bag,it=>it.qty*it.price))}</b></div>
- <p class="sub">${cloudOn?'This demo order will update the shared stock.':paired||sameSite?'This test order syncs with the demo inventory in this browser.':'This sample order stays in this tab.'} No payment is taken.</p>${btn('Checkout','checkout()','','blue')}`:'<p>Your bag is empty.</p>')+btn('Continue shopping',"$('modal').close()"))
+ ${btn('Checkout','checkout()','','blue')}`:'<p>Your bag is empty.</p>')+btn('Continue shopping',"$('modal').close()"))
 }

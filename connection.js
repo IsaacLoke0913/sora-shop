@@ -43,25 +43,31 @@ async function refreshStore(first=false){
  }finally{shopLoading=false}
 }
 async function checkoutCloud(request){
- const fingerprint=JSON.stringify([request.currency,request.items])
- const id=previousRequest?.fingerprint===fingerprint?previousRequest.id:crypto.randomUUID()
- previousRequest={id,fingerprint}
+ if(waiting||!request)return
+ const {id}=request
+ previousRequest=request
  waiting={id}
- modal('Processing demo payment','<p>Checking inventory…</p>')
+ modal('Placing order','<p>Checking inventory…</p>')
  try{
-  const result=await flowRpc('checkout',{...request,id})
+  const result=await flowRpc('checkout',request)
   previousRequest=null
   for(const line of request.items){
    const product=db.products.find(p=>p.id===line.pid)
    if(product)product.stock[line.sid]=Math.max(0,product.stock[line.sid]-line.qty)
   }
+  const unchanged=checkoutSignature===signature()
+  const keep=unchanged?[]:bag
   receipt(result.orderId)
+  if(!unchanged){bag=keep;initPreview(arg);showPreview()}
  }catch(err){
   if(['insufficient_stock','listing_changed','invalid_order','invalid_quantity'].includes(err.message)){
    previousRequest=null
    modal('Order not placed','<p>Stock or prices changed. Please check your bag again.</p>'+btn('Review bag','reviewCloudBag()','','blue'))
-  }else modal('Payment not confirmed','<p>Retry the same request to check if it went through.</p>'+btn('Retry','testOrder()','','blue'))
+  }else retryOrder()
  }finally{waiting=null}
+}
+function retryOrder(){
+ modal('Check order status','<p>We could not confirm the last order. Retry to check it without placing a duplicate.</p>'+btn('Retry','checkoutCloud(previousRequest)','','blue'))
 }
 async function reviewCloudBag(){
  $('modal').close()

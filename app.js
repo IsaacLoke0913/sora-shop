@@ -28,16 +28,16 @@ window.addEventListener('storage',event=>{
  if(!sameSite||!event.key?.startsWith(sharedKey)||waiting)return
  if(event.key===sharedKey+'result'&&event.newValue){
   const result=JSON.parse(event.newValue)
-  if(queuedId===result.id&&$('modal').open&&$('modal-title').textContent==='Test order saved'){
+  if(queuedId===result.id&&$('modal').open&&$('modal-title').textContent==='Order saved'){
    queuedId=null
    db=readCatalog()
-   if(result.error)modal('Test order declined','<p>'+esc(result.error)+'</p>')
+   if(result.error)modal('Order declined','<p>'+esc(result.error)+'</p>')
    else if(!bag.length)receipt(result.orderId)
   }
   return
  }
  if(paired&&openerWindow&&!openerWindow.closed)return
- const review=$('modal').open&&['Your bag','Checkout','Payment declined'].includes($('modal-title').textContent)
+ const review=$('modal').open&&['Your bag','Checkout','Confirm card payment'].includes($('modal-title').textContent)
  db=readCatalog()
  initPreview(arg)
  showPreview()
@@ -51,45 +51,56 @@ function navigateStore(){
  showPreview()
  window.scrollTo(0,0)
 }
+let checkoutSignature='',method='cod',orderTotal=''
+function signature(){return JSON.stringify([db.currency,bag])}
 function receipt(id,queued=false){
  bag=[]
  initPreview(arg)
  showPreview()
- modal(id?'Test order #'+id+' received':queued?'Test order saved':'Test complete',
-  '<div class="paidDemo">Simulated payment approved'+(id?' · F45-'+esc(id):'')+'</div><p>'+(id?'The linked test inventory was updated.':queued?'Saved in this browser for the demo store to process when its dashboard opens.':'This order was simulated in this tab only.')+' No payment or shipment was made.</p>'+
+ const cod=method==='cod'
+ modal(id?'Order #'+id+' received':queued?'Order saved':'Order received',
+  '<div class="paymentResult">'+(queued?'Awaiting confirmation':cod?'Cash on delivery · '+orderTotal+' due':'Bank card •••• 4242 · '+orderTotal+' approved')+'</div>'+
+  '<p class="sub">No money will be collected and no parcel will be sent.</p>'+
   btn('Keep shopping',"$('modal').close()",'','blue'))
 }
-let checkoutSignature=''
-function signature(){return JSON.stringify([db.currency,bag])}
 function checkout(){
- if(!bag.length||waiting)return
+ if(waiting)return
+ if(cloudOn&&previousRequest){retryOrder();return}
+ if(!bag.length)return
  checkoutSignature=signature()
- const total=money(sum(bag,i=>i.qty*i.price))
+ orderTotal=money(sum(bag,i=>i.qty*i.price))
  modal('Checkout',`<div class="flowSummary">
- ${bag.map(it=>`<div><span>${esc(it.name)} × ${it.qty}</span><b>${money(it.price*it.qty)}</b></div>`).join('')}
- <div><strong>Total (${db.currency})</strong><strong>${total}</strong></div></div>
- <fieldset class="demoCards"><legend>Choose a test card</legend>
- <label><input name="testCard" type="radio" value="approve" checked>Demo card •••• 4242 <small>Approve</small></label>
- <label><input name="testCard" type="radio" value="decline" id="declineCard">Demo card •••• 0002 <small>Decline</small></label></fieldset>
- <p class="sub">Simulation only. No real card details, charge or delivery.</p>
- ${btn('Simulate payment · '+total,'simulatePayment()','','blue')}${btn('Back to bag','cart()')}`)
+ ${bag.map(it=>`<div><span>${esc(it.name)} · ${esc(it.size)} × ${it.qty}</span><b>${money(it.price*it.qty)}</b></div>`).join('')}
+ <div><strong>Total (${db.currency})</strong><strong>${orderTotal}</strong></div></div>
+ <fieldset class="paymentMethods" onchange="chooseMethod(event.target.value)"><legend>Payment method</legend>
+ <label><input name="method" type="radio" value="cod" ${method==='cod'?'checked':''}>Cash on delivery <small>COD</small></label>
+ <label><input name="method" type="radio" value="card" ${method==='card'?'checked':''}>Debit or credit card <small>•••• 4242</small></label></fieldset>
+ <p id="paymentHint"></p>
+ <p class="sub">No money will be collected and no parcel will be sent.</p>
+ <button id="continueOrder" class="btn blue" type="button" onclick="reviewPayment()"></button>${btn('Back to bag','cart()')}`)
+ chooseMethod(method)
 }
-function simulatePayment(){
- if(waiting||!bag.length||checkoutSignature!==signature()){cart();return}
- if($('declineCard').checked){
-  modal('Payment declined','<p>The test card was declined. Your bag is saved and no order was placed.</p>'+btn('Try another card','checkout()','','blue')+btn('Back to bag','cart()'))
-  return
- }
- testOrder()
+function chooseMethod(value){
+ method=value
+ $('paymentHint').textContent=value==='cod'?'The full amount is due on delivery.':'Review your virtual card before confirming.'
+ $('continueOrder').textContent=value==='cod'?'Place order · '+orderTotal:'Review card payment'
 }
-function testOrder(){
+function reviewPayment(){
+ if(method==='cod'){submitOrder();return}
+ modal('Confirm card payment',`<div class="virtualCard"><strong>Flow45°</strong><span>Virtual card</span><b>•••• &nbsp; •••• &nbsp; •••• &nbsp; 4242</b></div>
+ <div class="flowSummary"><div><span>Merchant</span><b>Flow45°</b></div><div><strong>Total</strong><strong>${orderTotal}</strong></div></div>
+ <p class="sub">This virtual card will not charge a bank account or trigger delivery.</p>
+ ${btn('Confirm payment · '+orderTotal,'submitOrder()','','blue')}${btn('Change payment method','checkout()')}`)
+}
+function submitOrder(){
  if(waiting||!bag.length)return
- const request={type:'test-order',payment:'demo-approved',id:Date.now()+'-'+crypto.randomUUID(),currency:db.currency,items:bag.map(({pid,sid,price,qty})=>({pid,sid,price,qty}))}
+ if(checkoutSignature!==signature()){cart();return}
+ const request={type:'test-order',payment:method,id:crypto.randomUUID(),currency:db.currency,items:bag.map(({pid,sid,price,qty})=>({pid,sid,price,qty}))}
  if(cloudOn){checkoutCloud(request);return}
  if(!paired||openerWindow?.closed){
   if(sameSite){
    try{localStorage.setItem(orderPrefix+request.id,JSON.stringify(request))}
-   catch{modal('Test order not saved','<p>Allow browser storage or clear some space to sync test orders.</p>');return}
+   catch{modal('Order not saved','<p>Allow browser storage or clear some space to sync orders.</p>');return}
    queuedId=request.id
    db=readCatalog()
    receipt(null,true)
@@ -100,7 +111,7 @@ function testOrder(){
   return
  }
  if(!openerWindow||openerWindow.closed){
-  modal('Preview disconnected','<p>Reopen the shop from the original tab to submit a linked test order.</p>')
+  modal('Preview disconnected','<p>Reopen the shop from the original tab to submit a linked order.</p>')
   return
  }
  const id=request.id
@@ -111,7 +122,7 @@ function testOrder(){
   }
  },8000)
  waiting={id,timer}
- modal('Processing demo payment','<p>Checking inventory…</p>')
+ modal('Placing order','<p>Checking inventory…</p>')
  openerWindow.postMessage(request,previewOrigin)
 }
 window.addEventListener('message',event=>{
