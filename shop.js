@@ -70,7 +70,7 @@ function homePage(ps){
  const list=picks.length?picks:ready.slice(0,4)
  return `<main class="homeMain">
  <section class="hero">
- <img src="flow45.jpg" alt="Two pastel Flow45° bottles on a café table between green chairs" fetchpriority="high">
+ <img src="flow45.jpg?v=d946184c" alt="Yellow and pink Flow45° bottles with white wave patterns on a café table between green chairs" fetchpriority="high">
  <div class="heroBody">
  <h1>Find your <br>flow<span>.</span></h1>
  <p>Colorful bottles for everyday moments.</p>
